@@ -538,3 +538,65 @@ select, .boton {
 @media (max-width: 800px) {
     .admin-stats { grid-template-columns: repeat(2, 1fr); }
 }
+/* ===================== Panel de administrador ===================== */
+.dash { min-height: 100vh; }
+.dash-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 16px clamp(16px, 4vw, 48px);
+  border-bottom: 2px solid var(--pet);
+}
+.dash-marca { margin-right: auto; }
+.dash-marca h1 { font-family: var(--display); font-weight: 800; font-size: 1.75rem; line-height: 1; }
+.dash-usuario { display: flex; align-items: center; gap: 16px; font-size: .9375rem; }
+.dash-usuario .dash-enlace { color: var(--tapon); font-weight: 700; }
+.dash-nombre { font-weight: 700; }
+.dash-salir {
+  font: inherit;
+  font-weight: 700;
+  color: var(--tinta);
+  background: #fff;
+  border: 2px solid var(--pet);
+  border-radius: 8px;
+  padding: 6px 12px;
+  min-height: 40px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dash-salir:hover { border-color: var(--tinta); }
+.dash-contenido {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 48px) 48px;
+}
+.dash-contenido > .mensaje { margin-bottom: 16px; }
+.dash-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  padding: 16px 18px;
+  background: #fff;
+  border-radius: 10px;
+  border-left: 8px solid var(--pet);
+}
+.dash-stat span { color: var(--tinta-suave); font-size: .9375rem; }
+.dash-stat strong { font-family: var(--display); font-weight: 800; font-size: 2.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.dash-stat.si { border-left-color: var(--amarillo); }
+.dash-tarjeta { margin-bottom: 24px; }
+.admin-carreras li { background: #fff; border-color: var(--pet); }
+.admin-filtros .dash-salir { min-height: 36px; padding: 6px 14px; }
+.admin-tabla th { background: var(--tinta); color: #fff; }
+.admin-tabla { background: #fff; }
+.admin-tabla td.num a.dash-enlace, .admin-tabla td a.dash-enlace { color: var(--tapon); font-weight: 700; }
+.etiqueta-rol { background: var(--hielo); color: var(--tinta); }
+.etiqueta-rol.admin { background: var(--amarillo); color: var(--tinta); }
+.dash-nota { color: var(--tinta-suave); font-size: .875rem; }
+.mensaje.info { border-color: var(--tapon); }
+@media (max-width: 700px) {
+  .dash-usuario { width: 100%; flex-wrap: wrap; }
+}
+.admin-tabla th, .admin-tabla td { white-space: normal; }
+.admin-tabla td:first-child, .admin-tabla td.num, .admin-tabla th.num, .admin-tabla td:nth-child(2), .admin-tabla td:nth-child(6), .admin-tabla td:nth-child(9) { white-space: nowrap; }
+.admin-tabla td:nth-child(4) { word-break: break-all; }
