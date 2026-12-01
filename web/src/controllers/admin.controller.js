@@ -1,4 +1,5 @@
 import Usuario, { CARRERAS } from '../models/usuario.model.js';
+import { ROLES, esAdmin } from '../config/admin.js';
 import Deteccion from '../models/deteccion.model.js';
 import Sesion from '../models/sesion.model.js';
 import { crearPdfTabla } from '../utils/pdf.js';
@@ -12,7 +13,8 @@ const fechaHora = (d) => new Date(d).toLocaleString('es-MX', { timeZone: ZONA, d
 function leerFiltros(query) {
   const carrera = CARRERAS.includes(query.carrera) ? query.carrera : '';
   const buscar = String(query.buscar || '').trim().slice(0, 60);
-  return { carrera, buscar };
+  const rol = Object.values(ROLES).includes(query.rol) ? query.rol : '';
+  return { carrera, buscar, rol };
 }
 
 async function usuariosConEscaneos(filtros) {
@@ -20,18 +22,21 @@ async function usuariosConEscaneos(filtros) {
   return usuarios.map((u) => ({
     ...u,
     registro: fecha(u.creado),
+    tipo: esAdmin(u.rol) ? 'Administrador' : 'Usuario',
+    esAdminFila: esAdmin(u.rol),
+    carrera: u.carrera || '—',
   }));
 }
 
 export async function panel(req, res, next) {
   try {
     const filtros = leerFiltros(req.query);
-    const [usuarios, porCarrera, resumen] = await Promise.all([
+    const [usuarios, porCarrera, resumen, porRol] = await Promise.all([
       usuariosConEscaneos(filtros),
       Usuario.contarPorCarrera(),
       Deteccion.resumen(),
+      Usuario.contarPorRol(),
     ]);
-    const totalUsuarios = porCarrera.reduce((s, c) => s + c.total, 0);
 
     // Abrir la pagina cuenta como actividad
     await Sesion.renovar(req.sesion.id);
@@ -39,19 +44,23 @@ export async function panel(req, res, next) {
     const params = new URLSearchParams();
     if (filtros.carrera) params.set('carrera', filtros.carrera);
     if (filtros.buscar) params.set('buscar', filtros.buscar);
+    if (filtros.rol) params.set('rol', filtros.rol);
 
     res.render('admin', {
       titulo: 'Administrador',
       usuario: req.sesion.nombre,
       inactividadMs: INACTIVIDAD_MS,
       textoInactividad: textoInactividad(),
-      totalUsuarios,
+      totalUsuarios: porRol.usuarios,
+      totalAdmins: porRol.admins,
       resumen,
       porCarrera,
       usuarios: usuarios.map((u) => ({ ...u, soyYo: u.id === req.sesion.usuarioId })),
       carreras: CARRERAS.map((nombre) => ({ nombre, seleccionada: nombre === filtros.carrera })),
       buscar: filtros.buscar,
-      hayFiltros: Boolean(filtros.carrera || filtros.buscar),
+      rolUsuario: filtros.rol === ROLES.USUARIO,
+      rolAdmin: filtros.rol === ROLES.ADMIN,
+      hayFiltros: Boolean(filtros.carrera || filtros.buscar || filtros.rol),
       enlacePdf: '/admin/usuarios.pdf' + (params.toString() ? `?${params}` : ''),
       aviso: req.query.eliminado ? 'Usuario eliminado.' : null,
     });
@@ -68,6 +77,7 @@ export async function pdfUsuarios(req, res, next) {
     const detalle = [
       `Generado: ${fechaHora(new Date())}`,
       `Total: ${usuarios.length} usuario${usuarios.length === 1 ? '' : 's'}`,
+      filtros.rol && `Tipo: ${filtros.rol === ROLES.ADMIN ? 'Administradores' : 'Usuarios'}`,
       filtros.carrera && `Carrera: ${filtros.carrera}`,
       filtros.buscar && `Búsqueda: "${filtros.buscar}"`,
     ].filter(Boolean).join('   ·   ');
@@ -76,13 +86,14 @@ export async function pdfUsuarios(req, res, next) {
       titulo: 'Usuarios registrados - App para escanear botellas',
       subtitulo: detalle,
       columnas: [
-        { titulo: 'No. control', clave: 'numeroControl', ancho: 80 },
-        { titulo: 'Nombre completo', clave: 'nombre', ancho: 160 },
-        { titulo: 'Correo', clave: 'correo', ancho: 165 },
-        { titulo: 'Carrera', clave: 'carrera', ancho: 165 },
-        { titulo: 'Registro', clave: 'registro', ancho: 65 },
-        { titulo: 'Botellas', clave: 'botellas', ancho: 45, alinear: 'derecha' },
-        { titulo: 'Puntos', clave: 'puntos', ancho: 40, alinear: 'derecha' },
+        { titulo: 'No. control', clave: 'numeroControl', ancho: 62 },
+        { titulo: 'Tipo', clave: 'tipo', ancho: 72 },
+        { titulo: 'Nombre completo', clave: 'nombre', ancho: 138 },
+        { titulo: 'Correo', clave: 'correo', ancho: 148 },
+        { titulo: 'Carrera', clave: 'carrera', ancho: 138 },
+        { titulo: 'Registro', clave: 'registro', ancho: 68 },
+        { titulo: 'Botellas', clave: 'botellas', ancho: 50, alinear: 'derecha' },
+        { titulo: 'Puntos', clave: 'puntos', ancho: 44, alinear: 'derecha' },
       ],
       filas: usuarios,
     });

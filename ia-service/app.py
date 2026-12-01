@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import tensorflow as tf
 from flask import Flask, jsonify, request
@@ -28,4 +30,5 @@ def predict():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000)
+    # IA_HOST=0.0.0.0 permite conexiones desde otros equipos (por ejemplo, la red ZeroTier)
+    app.run(host=os.environ.get("IA_HOST", "127.0.0.1"), port=int(os.environ.get("IA_PORT", "5000")))
